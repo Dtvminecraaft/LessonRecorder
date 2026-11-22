@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.example.lessonrecorder.data.db.LessonDao
 import com.example.lessonrecorder.data.model.Lesson
+import com.example.lessonrecorder.domain.pipeline.ProcessingState
 import com.example.lessonrecorder.util.FileUtils
 import com.example.lessonrecorder.worker.ProcessingWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ class ProcessingViewModel @Inject constructor(
     data class Item(val lesson: Lesson, val work: WorkInfo.State?)
 
     private val root = FileUtils.root(ctx)
+    val progress = ProcessingState.map
     val items = combine(dao.observeAll(), wm.getWorkInfosByTagFlow(ProcessingWorker.TAG)) { ls, ws ->
         val active = ws.filter { !it.state.isFinished }.mapNotNull { w ->
             w.tags.firstOrNull { it.startsWith("lesson:") }?.removePrefix("lesson:")?.let { it to w.state }

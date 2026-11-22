@@ -6,6 +6,8 @@ import com.example.lessonrecorder.util.FileUtils
 import java.io.File
 
 class LessonContext(val app: Context, val id: String, val dir: File, var meta: Meta, val models: File) {
+    /** Прогресс текущего этапа 0..1; подставляется воркером. */
+    var report: (Float) -> Unit = {}
     val raw = File(dir, "raw.wav")
     val segments = File(dir, "segments.tsv")      // start\tend (мс) — выход VAD
     val sttRaw = File(dir, "stt_raw.tsv")         // start\tend\ttext — выход STT

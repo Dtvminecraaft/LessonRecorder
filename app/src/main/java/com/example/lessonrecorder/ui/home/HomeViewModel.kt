@@ -10,6 +10,7 @@ import com.example.lessonrecorder.data.model.StageStatus
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.data.prefs.SettingsRepository
 import com.example.lessonrecorder.data.prefs.SettingsSnapshot
+import com.example.lessonrecorder.domain.pipeline.ProcessingState
 import com.example.lessonrecorder.util.FileUtils
 import com.example.lessonrecorder.util.RecoveryManager
 import com.example.lessonrecorder.worker.ProcessingWorker
@@ -35,6 +36,7 @@ class HomeViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val cfg = repo.snapshot.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null as SettingsSnapshot?)
     val tiny = recovery.tiny
+    val progress = ProcessingState.map
 
     fun process(l: Lesson) = ProcessingWorker.enqueue(wm, l.id)
 

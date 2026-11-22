@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.lessonrecorder.ui.about.AboutScreen
 import com.example.lessonrecorder.ui.detail.LessonDetailScreen
 import com.example.lessonrecorder.ui.home.HomeScreen
 import com.example.lessonrecorder.ui.processing.ProcessingScreen
@@ -22,13 +23,15 @@ fun NavGraph() {
                 onRecord = { nav.navigate("record") },
                 onOpen = { nav.navigate("detail/${Uri.encode(it)}") },     // id содержит '/'
                 onSettings = { nav.navigate("settings") },
-                onProcessing = { nav.navigate("processing") })
+                onProcessing = { nav.navigate("processing") },
+                onAbout = { nav.navigate("about") })
         }
         composable("record") { RecordScreen(onBack = { nav.popBackStack() }) }
         composable("processing") { ProcessingScreen(onBack = { nav.popBackStack() }) }
         composable("detail/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) {
             LessonDetailScreen(onBack = { nav.popBackStack() })
         }
-        composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }) }
+        composable("settings") { SettingsScreen(onBack = { nav.popBackStack() }, onAbout = { nav.navigate("about") }) }
+        composable("about") { AboutScreen(onBack = { nav.popBackStack() }) }
     }
 }

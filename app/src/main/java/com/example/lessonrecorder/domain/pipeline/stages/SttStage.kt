@@ -30,8 +30,9 @@ class SttStage @Inject constructor(private val asr: AsrEngine) : PipelineStage {
         if (!ctx.segments.exists()) return@withContext StageResult.Failed("нет segments.tsv")
         val sr = WavUtils.readInfo(file)?.sampleRate ?: return@withContext StageResult.Failed("битый WAV")
         val out = StringBuilder(); var words = 0
-        for (line in ctx.segments.readLines().filter { it.isNotBlank() }) {
-            ensureActive()
+        val lines = ctx.segments.readLines().filter { it.isNotBlank() }
+        for ((i, line) in lines.withIndex()) {
+            ensureActive(); ctx.report(i.toFloat() / lines.size)
             val (s, e) = line.split('\t').map { it.toLong() }
             val samples = WavUtils.readSamples(file, s, e)
             var r = asr.transcribe(samples, sr, cfg, false)

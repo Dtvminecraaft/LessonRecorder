@@ -35,6 +35,7 @@ class VadStage @Inject constructor(private val factory: SpeechModelFactory) : Pi
         val minSil = frames(cfg[K.MIN_SILENCE_MS]); val minSpeech = frames(cfg[K.MIN_SPEECH_MS])
         val pre = min(cfg[K.PRE_ROLL_MS], PRE_ROLL_BUFFER_MS) / FRAME_MS
         val post = frames(cfg[K.POST_ROLL_MS]); val maxF = frames(cfg[K.MAX_SEGMENT_MS])
+        val totalFrames = maxOf(1L, info.dataSize / (info.bits / 8 * info.channels) / frameSamples)
 
         val ring = ArrayDeque<Int>()            // кольцевой буфер pre-roll: индексы последних кадров
         val segs = mutableListOf<IntArray>()
@@ -43,6 +44,7 @@ class VadStage @Inject constructor(private val factory: SpeechModelFactory) : Pi
         val model = factory.create(ctx, cfg)
         try { WavUtils.forEachFrame(file, frameSamples) { fr ->
             val sp = model.prob(fr) >= thr
+            if (idx % 64 == 0) ctx.report(idx.toFloat() / totalFrames)
             if (!inSp) {
                 ring.addLast(idx); if (ring.size > pre + 1) ring.removeFirst()
                 if (sp) {

@@ -15,6 +15,7 @@ import com.example.lessonrecorder.R
 import com.example.lessonrecorder.data.model.Lesson
 import com.example.lessonrecorder.data.model.StageStatus
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
+import com.example.lessonrecorder.domain.pipeline.ProcessingState
 import com.example.lessonrecorder.ui.settings.openAutostartSettings
 import com.example.lessonrecorder.ui.settings.openBatterySettings
 import java.text.SimpleDateFormat
@@ -26,6 +27,11 @@ val STAGE_RES = mapOf(
     "correct" to R.string.st_correct, "analyze" to R.string.st_analyze, "summarize" to R.string.st_summarize
 )
 
+val STAGE_FULL = mapOf(
+    "denoise" to R.string.stf_denoise, "vad" to R.string.stf_vad, "stt" to R.string.stf_stt,
+    "correct" to R.string.stf_correct, "analyze" to R.string.stf_analyze, "summarize" to R.string.stf_summarize
+)
+
 fun stageIcon(s: StageStatus) = when (s) {
     StageStatus.DONE -> "✓"; StageStatus.RUNNING -> "⏳"; StageStatus.FAILED -> "✗"
     StageStatus.SKIPPED -> "–"; StageStatus.PENDING -> "·"
@@ -34,24 +40,32 @@ fun stageIcon(s: StageStatus) = when (s) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
-    onRecord: () -> Unit, onOpen: (String) -> Unit, onSettings: () -> Unit, onProcessing: () -> Unit,
+    onRecord: () -> Unit, onOpen: (String) -> Unit, onSettings: () -> Unit, onProcessing: () -> Unit, onAbout: () -> Unit,
     vm: HomeViewModel = hiltViewModel()
 ) {
     val lessons by vm.lessons.collectAsStateWithLifecycle()
     val tiny by vm.tiny.collectAsStateWithLifecycle()
     val cfg by vm.cfg.collectAsStateWithLifecycle()
+    val progress by vm.progress.collectAsStateWithLifecycle()
     var del by remember { mutableStateOf<Lesson?>(null) }
     val ctx = LocalContext.current
 
     Scaffold(
-        topBar = {
-            TopAppBar(title = { Text(stringResource(R.string.app_name)) }, actions = {
-                TextButton(onClick = vm::processAll) { Text("▶▶") }
-                TextButton(onClick = onProcessing) { Text("⏳") }
-                TextButton(onClick = onSettings) { Text("⚙") }
-            })
-        },
-        floatingActionButton = { ExtendedFloatingActionButton(onClick = onRecord) { Text("🎙 " + stringResource(R.string.record)) } }
+        topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        bottomBar = {
+            Column {
+                Button(
+                    onClick = onRecord,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(72.dp)
+                ) { Text("🎙 " + stringResource(R.string.rec_start), style = MaterialTheme.typography.titleLarge) }
+                NavigationBar {
+                    NavigationBarItem(selected = true, onClick = {}, icon = { Text("📋") }, label = { Text(stringResource(R.string.nav_lessons)) })
+                    NavigationBarItem(selected = false, onClick = onProcessing, icon = { Text("⏳") }, label = { Text(stringResource(R.string.nav_processing)) })
+                    NavigationBarItem(selected = false, onClick = onSettings, icon = { Text("⚙") }, label = { Text(stringResource(R.string.nav_settings)) })
+                    NavigationBarItem(selected = false, onClick = onAbout, icon = { Text("ℹ") }, label = { Text(stringResource(R.string.nav_about)) })
+                }
+            }
+        }
     ) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val c = cfg
@@ -70,9 +84,12 @@ fun HomeScreen(
                     }
                 }
             }
+            if (lessons.any { l -> StageStatus.NAMES.any { l.stage(it) != StageStatus.DONE && l.stage(it) != StageStatus.SKIPPED } }) item {
+                OutlinedButton(onClick = vm::processAll, modifier = Modifier.fillMaxWidth()) { Text("▶ " + stringResource(R.string.process_all)) }
+            }
             if (lessons.isEmpty()) item { Text(stringResource(R.string.empty_lessons)) }
             items(lessons, key = { it.id }) { l ->
-                LessonCard(l, { onOpen(l.id) }, { vm.process(l) }, { vm.toggleKeep(l) }, { del = l })
+                LessonCard(l, progress[l.id], { onOpen(l.id) }, { vm.process(l) }, { vm.toggleKeep(l) }, { del = l })
             }
         }
     }
@@ -93,21 +110,49 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LessonCard(l: Lesson, onOpen: () -> Unit, onProcess: () -> Unit, onKeep: () -> Unit, onDelete: () -> Unit) {
+private fun StatusBlock(l: Lesson, p: ProcessingState.P?) {
+    val running = StageStatus.NAMES.firstOrNull { l.stage(it) == StageStatus.RUNNING }
+    val failed = StageStatus.NAMES.firstOrNull { l.stage(it) == StageStatus.FAILED }
+    when {
+        p != null || running != null -> {
+            val stage = p?.stage ?: running ?: "denoise"
+            val stagePct = ((p?.stageFraction ?: 0f) * 100).toInt()
+            val overall = p?.overall ?: 0f
+            Text(stringResource(R.string.status_running_stage, stringResource(STAGE_FULL.getValue(stage)), stagePct),
+                style = MaterialTheme.typography.bodyMedium)
+            LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.proc_overall, (overall * 100).toInt()), style = MaterialTheme.typography.bodySmall)
+        }
+        failed != null -> Text(stringResource(R.string.status_failed, stringResource(STAGE_FULL.getValue(failed))),
+            color = MaterialTheme.colorScheme.error)
+        StageStatus.NAMES.all { l.stage(it) == StageStatus.DONE || l.stage(it) == StageStatus.SKIPPED } ->
+            Text(stringResource(R.string.status_done))
+        else -> Text(stringResource(R.string.status_waiting))
+    }
+}
+
+@Composable
+private fun LessonCard(l: Lesson, p: ProcessingState.P?, onOpen: () -> Unit, onProcess: () -> Unit, onKeep: () -> Unit, onDelete: () -> Unit) {
     val fmt = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
     val ctx = LocalContext.current
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(l.meta.subject, style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.lesson_info, fmt.format(Date(l.meta.createdAt)), l.meta.durationSec / 60,
                 l.meta.stats.rawSizeMb + l.meta.stats.denoisedSizeMb), style = MaterialTheme.typography.bodySmall)
-            Text(StageStatus.NAMES.joinToString("  ") { "${ctx.getString(STAGE_RES.getValue(it))} ${stageIcon(l.stage(it))}" },
+            StatusBlock(l, p)
+            Text(stringResource(R.string.stages_label) + ": " +
+                StageStatus.NAMES.joinToString("  ") { "${ctx.getString(STAGE_RES.getValue(it))} ${stageIcon(l.stage(it))}" },
                 style = MaterialTheme.typography.bodySmall)
-            Row {
-                TextButton(onClick = onProcess) { Text("▶") }
-                TextButton(onClick = onOpen) { Text("📄") }
-                TextButton(onClick = onKeep) { Text(if (l.meta.keep) "⭐" else "☆") }
-                TextButton(onClick = onDelete) { Text("🗑") }
+            Row(Modifier.fillMaxWidth()) {
+                TextButton(onClick = onProcess, modifier = Modifier.weight(1f)) { Text("▶ " + stringResource(R.string.btn_process)) }
+                TextButton(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("📄 " + stringResource(R.string.btn_open)) }
+            }
+            Row(Modifier.fillMaxWidth()) {
+                TextButton(onClick = onKeep, modifier = Modifier.weight(1f)) {
+                    Text((if (l.meta.keep) "⭐ " else "☆ ") + stringResource(R.string.btn_keep))
+                }
+                TextButton(onClick = onDelete, modifier = Modifier.weight(1f)) { Text("🗑 " + stringResource(R.string.delete)) }
             }
         }
     }

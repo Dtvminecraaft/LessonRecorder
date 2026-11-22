@@ -13,9 +13,11 @@ import com.example.lessonrecorder.data.prefs.SettingsRepository
 import com.example.lessonrecorder.di.PipelineStages
 import com.example.lessonrecorder.di.ProcessingGate
 import com.example.lessonrecorder.domain.pipeline.LessonContext
+import com.example.lessonrecorder.domain.pipeline.ProcessingState
 import com.example.lessonrecorder.domain.pipeline.StageResult
 import com.example.lessonrecorder.service.RecordingNotification
 import com.example.lessonrecorder.util.FileUtils
+import com.example.lessonrecorder.ui.home.STAGE_FULL
 import com.example.lessonrecorder.util.ThermalMonitor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -33,8 +35,8 @@ class ProcessingWorker @AssistedInject constructor(
     private val thermal: ThermalMonitor
 ) : CoroutineWorker(app, params) {
 
-    private fun fg() = ForegroundInfo(RecordingNotification.ID_PROC,
-        RecordingNotification.processing(applicationContext, applicationContext.getString(R.string.proc_notif)),
+    private fun fg(text: String = applicationContext.getString(R.string.proc_notif)) = ForegroundInfo(RecordingNotification.ID_PROC,
+        RecordingNotification.processing(applicationContext, text),
         ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
 
     override suspend fun getForegroundInfo() = fg()
@@ -55,6 +57,12 @@ class ProcessingWorker @AssistedInject constructor(
                 if (StageStatus.of(ctx.meta.stages[st.name]) == StageStatus.DONE) continue   // идемпотентность
                 thermal.awaitOk(cfg)
                 setStage(ctx, st.name, StageStatus.RUNNING)
+                val sname = st.name
+                ctx.report = { f -> ProcessingState.update(id, sname, f, ctx.meta.stages) }
+                ProcessingState.update(id, sname, 0f, ctx.meta.stages)
+                val pct = ((ProcessingState.map.value[id]?.overall ?: 0f) * 100).toInt()
+                runCatching { setForeground(fg(applicationContext.getString(R.string.proc_notif_stage,
+                    applicationContext.getString(STAGE_FULL.getValue(sname)), pct))) }
                 val res = try { st.run(ctx, cfg) }
                 catch (e: CancellationException) { setStage(ctx, st.name, StageStatus.PENDING); throw e }
                 catch (e: Throwable) { StageResult.Failed(e.message ?: e.javaClass.simpleName) }
@@ -72,7 +80,7 @@ class ProcessingWorker @AssistedInject constructor(
             ctx.meta = FileUtils.refreshSizes(Lesson(id, dir, ctx.meta))
             save(ctx)
             return Result.success()
-        } finally { gate.sem.release(permits) }
+        } finally { ProcessingState.clear(id); gate.sem.release(permits) }
     }
 
     private suspend fun setStage(ctx: LessonContext, name: String, s: StageStatus) {

@@ -46,7 +46,7 @@ private fun label(ctx: Context, key: String): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val p by vm.prefs.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
     var edit by remember { mutableStateOf<Def<*>?>(null) }
@@ -120,15 +120,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
                 }
             }
             item(key = "about") {
-                val url = stringResource(R.string.about_url)
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(R.string.about_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                    Text(stringResource(R.string.about_author))
-                    Text(url, style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = {
-                        runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }) { Text(stringResource(R.string.about_open)) }
-                }
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.about_title)) },
+                    supportingContent = { Text(stringResource(R.string.about_authors)) },
+                    modifier = Modifier.clickable { onAbout() })
             }
         }
     }
