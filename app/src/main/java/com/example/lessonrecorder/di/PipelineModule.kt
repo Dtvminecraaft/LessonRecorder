@@ -13,9 +13,9 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class PipelineModule {
-    // TODO (этап B): заменить Stub-реализации на реальные
+    // TODO (этап B): остаются заглушки Denoiser, AsrEngine, TextCorrector, Summarizer
     @Binds abstract fun denoiser(i: StubDenoiser): Denoiser
-    @Binds abstract fun vad(i: EnergyVad): SpeechProbModel
+    @Binds abstract fun vad(i: SileroVadFactory): SpeechModelFactory
     @Binds abstract fun asr(i: StubAsr): AsrEngine
     @Binds abstract fun corrector(i: StubCorrector): TextCorrector
     @Binds abstract fun summarizer(i: StubSummarizer): Summarizer

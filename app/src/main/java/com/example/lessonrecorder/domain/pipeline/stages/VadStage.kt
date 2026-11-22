@@ -11,10 +11,9 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.sqrt
 
-interface SpeechProbModel { fun prob(frame: FloatArray): Float }
+interface SpeechProbModel { fun prob(frame: FloatArray): Float; fun close() {} }
 
-// TODO("этап B: заменить на реальный sherpa-onnx/onnxruntime") — Silero VAD; TODO("уточнить сигнатуру")
-// Stub: вероятность по RMS. Для Silero нужен ресемпл в 16 кГц.
+// Запасной вариант без модели: вероятность по RMS. Основной — SileroVad.
 class EnergyVad @Inject constructor() : SpeechProbModel {
     override fun prob(frame: FloatArray): Float {
         var s = 0.0
@@ -24,7 +23,7 @@ class EnergyVad @Inject constructor() : SpeechProbModel {
     private companion object { const val RMS_FULL = 0.02 }
 }
 
-class VadStage @Inject constructor(private val vad: SpeechProbModel) : PipelineStage {
+class VadStage @Inject constructor(private val factory: SpeechModelFactory) : PipelineStage {
     override val name = "vad"
 
     override suspend fun run(ctx: LessonContext, cfg: SettingsSnapshot): StageResult = withContext(Dispatchers.IO) {
@@ -41,8 +40,9 @@ class VadStage @Inject constructor(private val vad: SpeechProbModel) : PipelineS
         val segs = mutableListOf<IntArray>()
         var idx = 0; var inSp = false; var cand = 0; var run = 0; var sil = 0; var start = 0
 
-        WavUtils.forEachFrame(file, frameSamples) { fr ->
-            val sp = vad.prob(fr) >= thr
+        val model = factory.create(ctx, cfg)
+        try { WavUtils.forEachFrame(file, frameSamples) { fr ->
+            val sp = model.prob(fr) >= thr
             if (!inSp) {
                 ring.addLast(idx); if (ring.size > pre + 1) ring.removeFirst()
                 if (sp) {
@@ -60,7 +60,7 @@ class VadStage @Inject constructor(private val vad: SpeechProbModel) : PipelineS
                 }
             }
             idx++
-        }
+        } } finally { model.close() }
         if (inSp) segs += intArrayOf(start, idx - 1)
 
         val merged = mutableListOf<IntArray>()          // pre-/post-roll соседних сегментов могут пересекаться

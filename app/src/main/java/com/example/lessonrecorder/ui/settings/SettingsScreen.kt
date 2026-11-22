@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -20,6 +22,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.lessonrecorder.R
+import com.example.lessonrecorder.data.models.DlState
+import com.example.lessonrecorder.data.models.DlStatus
+import com.example.lessonrecorder.data.models.ModelCatalog
 import com.example.lessonrecorder.data.prefs.*
 
 private fun launch(ctx: Context, i: Intent) {
@@ -46,6 +51,10 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
     val ctx = LocalContext.current
     var edit by remember { mutableStateOf<Def<*>?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }   // "reset" | "delete"
+    val models by vm.models.collectAsStateWithLifecycle()
+    val dl by vm.dl.collectAsStateWithLifecycle()
+    val lang = p.read(SettingsKeys.STT_LANG)
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.importModels(it) }
 
     Scaffold(topBar = {
         TopAppBar(title = { Text(stringResource(R.string.settings)) },
@@ -79,6 +88,33 @@ fun SettingsScreen(onBack: () -> Unit, vm: SettingsViewModel = hiltViewModel()) 
             item(key = "data") {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.data_section), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.models_title), style = MaterialTheme.typography.titleSmall)
+                    val specs = ModelCatalog.forLanguage(lang)
+                    if (specs.none { it.language != "*" }) Text(stringResource(R.string.models_no_lang, lang), style = MaterialTheme.typography.bodySmall)
+                    specs.forEach { m ->
+                        val st = dl[m.id] ?: DlState()
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(m.titleRes))
+                                Text(when (st.status) {
+                                    DlStatus.DONE -> stringResource(R.string.dl_done)
+                                    DlStatus.DOWNLOADING -> stringResource(R.string.dl_progress, (st.progress * 100).toInt())
+                                    DlStatus.EXTRACTING -> stringResource(R.string.dl_extract)
+                                    DlStatus.ERROR -> stringResource(R.string.dl_error, st.message)
+                                    DlStatus.IDLE -> stringResource(R.string.dl_idle)
+                                }, style = MaterialTheme.typography.bodySmall)
+                                if (st.status == DlStatus.DOWNLOADING) LinearProgressIndicator(progress = { st.progress }, modifier = Modifier.fillMaxWidth())
+                            }
+                            when (st.status) {
+                                DlStatus.DOWNLOADING, DlStatus.EXTRACTING -> TextButton(onClick = { vm.cancelDownload(m) }) { Text(stringResource(R.string.cancel)) }
+                                DlStatus.DONE -> TextButton(onClick = { vm.deleteModel(m) }) { Text(stringResource(R.string.delete)) }
+                                else -> TextButton(onClick = { vm.download(m) }) { Text(stringResource(R.string.dl_download)) }
+                            }
+                        }
+                    }
+                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.import_models)) }
+                    Text(if (models.isEmpty()) stringResource(R.string.models_none) else stringResource(R.string.models_list, models.joinToString(", ")),
+                        style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = { confirm = "reset" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.reset_all)) }
                     OutlinedButton(onClick = { confirm = "delete" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_all)) }
                 }

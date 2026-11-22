@@ -30,7 +30,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
-    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+    packaging { resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**") } }
 }
 
 dependencies {
@@ -44,6 +44,7 @@ dependencies {
     implementation("androidx.navigation:navigation-compose:2.7.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    implementation("org.apache.commons:commons-compress:1.26.2")   // распаковка tar.bz2 моделей
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
@@ -60,7 +61,7 @@ dependencies {
 
     // TODO (этап B): реальные ML-зависимости
     // implementation(files("libs/sherpa-onnx.aar"))                       // DPDFNet, Silero VAD, GigaAM RNNT
-    // implementation("com.microsoft.onnxruntime:onnxruntime-android:1.18.0") // ruT5 (encoder/decoder)
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.18.0")  // Silero VAD (этап B, готово); позже ruT5
     // implementation("com.google.mediapipe:tasks-text:0.10.14")           // summaryEngine=mediapipe_text
     // implementation("<sentencepiece-android>")                           // токенизатор ruT5 (TODO: уточнить артефакт)
 }

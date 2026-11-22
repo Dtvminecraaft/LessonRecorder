@@ -18,6 +18,19 @@
     <string name="delete_all_hint">Для подтверждения введите слово УДАЛИТЬ</string>
     <string name="delete_word">УДАЛИТЬ</string>
     <string name="data_section">Данные</string>
+    <string name="models_title">Модели</string>
+    <string name="model_silero">Silero VAD (детектор речи)</string>
+    <string name="model_gigaam_ru">GigaAM v3 RNNT (русский, с пунктуацией)</string>
+    <string name="models_no_lang">Для языка «%1$s» моделей в каталоге нет</string>
+    <string name="dl_idle">Не загружена</string>
+    <string name="dl_done">Установлена</string>
+    <string name="dl_progress">Загрузка %1$d%%</string>
+    <string name="dl_extract">Распаковка…</string>
+    <string name="dl_error">Ошибка: %1$s</string>
+    <string name="dl_download">Скачать</string>
+    <string name="import_models">Импортировать модели (.onnx)</string>
+    <string name="models_none">Модели не загружены</string>
+    <string name="models_list">Модели: %1$s</string>
     <string name="about_title">О проекте</string>
     <string name="about_author">Автор: DimonTV33</string>
     <string name="about_url" translatable="false">https://github.com/Dtvminecraaft</string>
