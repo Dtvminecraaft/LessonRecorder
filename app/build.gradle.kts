@@ -60,7 +60,7 @@ dependencies {
     implementation("androidx.hilt:hilt-navigation-compose:1.2.0")
 
     // TODO (этап B): реальные ML-зависимости
-    // implementation(files("libs/sherpa-onnx.aar"))                       // DPDFNet, Silero VAD, GigaAM RNNT
+    implementation(files("libs/sherpa-onnx.aar"))                              // GigaAM (этап B, готово)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.18.0")  // Silero VAD (этап B, готово); позже ruT5
     // implementation("com.google.mediapipe:tasks-text:0.10.14")           // summaryEngine=mediapipe_text
     // implementation("<sentencepiece-android>")                           // токенизатор ruT5 (TODO: уточнить артефакт)

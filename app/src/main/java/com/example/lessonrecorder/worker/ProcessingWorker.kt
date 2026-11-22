@@ -51,7 +51,7 @@ class ProcessingWorker @AssistedInject constructor(
         runInterruptible(Dispatchers.IO) { gate.sem.acquire(permits) }
         try {
             val ctx = LessonContext(applicationContext, id, dir,
-                meta.copy(processingStartedAt = System.currentTimeMillis()), FileUtils.models(applicationContext))
+                meta.copy(processingStartedAt = System.currentTimeMillis(), error = ""), FileUtils.models(applicationContext))
             save(ctx)
             for (st in stages.all) {
                 if (StageStatus.of(ctx.meta.stages[st.name]) == StageStatus.DONE) continue   // идемпотентность
@@ -70,7 +70,7 @@ class ProcessingWorker @AssistedInject constructor(
                     is StageResult.Done -> setStage(ctx, st.name, StageStatus.DONE)
                     is StageResult.Skipped -> setStage(ctx, st.name, StageStatus.SKIPPED)
                     is StageResult.Failed -> {
-                        ctx.meta = ctx.meta.copy(processingStartedAt = 0L)
+                        ctx.meta = ctx.meta.copy(processingStartedAt = 0L, error = res.msg)
                         setStage(ctx, st.name, StageStatus.FAILED)
                         return Result.failure(workDataOf("error" to res.msg))
                     }

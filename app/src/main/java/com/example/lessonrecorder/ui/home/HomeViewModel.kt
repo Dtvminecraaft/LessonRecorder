@@ -38,7 +38,14 @@ class HomeViewModel @Inject constructor(
     val tiny = recovery.tiny
     val progress = ProcessingState.map
 
-    fun process(l: Lesson) = ProcessingWorker.enqueue(wm, l.id)
+    /** Если всё уже готово — запускаем заново: сбрасываем этапы. */
+    fun process(l: Lesson) {
+        viewModelScope.launch {
+            if (StageStatus.NAMES.all { l.stage(it) == StageStatus.DONE || l.stage(it) == StageStatus.SKIPPED })
+                FileUtils.persist(dao, l.copy(meta = l.meta.copy(stages = StageStatus.initial(), error = "")))
+            ProcessingWorker.enqueue(wm, l.id)
+        }
+    }
 
     fun processAll() = lessons.value
         .filter { l -> StageStatus.NAMES.any { l.stage(it) != StageStatus.DONE && l.stage(it) != StageStatus.SKIPPED } }

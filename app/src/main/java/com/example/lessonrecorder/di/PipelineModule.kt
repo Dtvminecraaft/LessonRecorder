@@ -13,12 +13,12 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class PipelineModule {
-    // TODO (этап B): остаются заглушки Denoiser, AsrEngine, TextCorrector, Summarizer
+    // TODO (этап B): остаются заглушки Denoiser и TextCorrector (ruT5)
     @Binds abstract fun denoiser(i: StubDenoiser): Denoiser
     @Binds abstract fun vad(i: SileroVadFactory): SpeechModelFactory
-    @Binds abstract fun asr(i: StubAsr): AsrEngine
+    @Binds abstract fun asr(i: SherpaAsrFactory): AsrFactory
     @Binds abstract fun corrector(i: StubCorrector): TextCorrector
-    @Binds abstract fun summarizer(i: StubSummarizer): Summarizer
+    @Binds abstract fun summarizer(i: ExtractiveSummarizer): Summarizer
 }
 
 @Singleton

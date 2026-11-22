@@ -123,8 +123,10 @@ private fun StatusBlock(l: Lesson, p: ProcessingState.P?) {
             LinearProgressIndicator(progress = { overall }, modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.proc_overall, (overall * 100).toInt()), style = MaterialTheme.typography.bodySmall)
         }
-        failed != null -> Text(stringResource(R.string.status_failed, stringResource(STAGE_FULL.getValue(failed))),
-            color = MaterialTheme.colorScheme.error)
+        failed != null -> Column {
+            Text(stringResource(R.string.status_failed, stringResource(STAGE_FULL.getValue(failed))), color = MaterialTheme.colorScheme.error)
+            if (l.meta.error.isNotBlank()) Text(l.meta.error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
         StageStatus.NAMES.all { l.stage(it) == StageStatus.DONE || l.stage(it) == StageStatus.SKIPPED } ->
             Text(stringResource(R.string.status_done))
         else -> Text(stringResource(R.string.status_waiting))
@@ -135,6 +137,7 @@ private fun StatusBlock(l: Lesson, p: ProcessingState.P?) {
 private fun LessonCard(l: Lesson, p: ProcessingState.P?, onOpen: () -> Unit, onProcess: () -> Unit, onKeep: () -> Unit, onDelete: () -> Unit) {
     val fmt = remember { SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()) }
     val ctx = LocalContext.current
+    val allDone = StageStatus.NAMES.all { l.stage(it) == StageStatus.DONE || l.stage(it) == StageStatus.SKIPPED }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(l.meta.subject, style = MaterialTheme.typography.titleMedium)
@@ -145,7 +148,7 @@ private fun LessonCard(l: Lesson, p: ProcessingState.P?, onOpen: () -> Unit, onP
                 StageStatus.NAMES.joinToString("  ") { "${ctx.getString(STAGE_RES.getValue(it))} ${stageIcon(l.stage(it))}" },
                 style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth()) {
-                TextButton(onClick = onProcess, modifier = Modifier.weight(1f)) { Text("▶ " + stringResource(R.string.btn_process)) }
+                TextButton(onClick = onProcess, modifier = Modifier.weight(1f)) { Text("▶ " + stringResource(if (allDone) R.string.btn_reprocess else R.string.btn_process)) }
                 TextButton(onClick = onOpen, modifier = Modifier.weight(1f)) { Text("📄 " + stringResource(R.string.btn_open)) }
             }
             Row(Modifier.fillMaxWidth()) {

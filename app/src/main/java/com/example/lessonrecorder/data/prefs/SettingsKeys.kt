@@ -53,7 +53,7 @@ object SettingsKeys {
     val ANALYSIS_ENABLED = Def.B("analysisEnabled", ANALYSIS, true)
     val DETECT_TERMS = Def.B("analysisDetectTerms", ANALYSIS, true)
     val DETECT_GAPS = Def.B("analysisDetectGaps", ANALYSIS, true)
-    val SUMMARY_MODE = Def.S("summaryMode", ANALYSIS, "keypoints", listOf("tldr", "keypoints", "both"))
+    val SUMMARY_MODE = Def.S("summaryMode", ANALYSIS, "both", listOf("tldr", "keypoints", "both"))
     val SUMMARY_POINTS = Def.I("summaryMaxPoints", ANALYSIS, 5, 1..15)
     val SUMMARY_ENGINE = Def.S("summaryEngine", ANALYSIS, "mediapipe_text", listOf("mediapipe_text", "gemma_nano", "none"))
     // Хранение

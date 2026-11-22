@@ -24,6 +24,8 @@
     <string name="nav_about">Об авторе</string>
     <string name="process_all">Обработать все уроки</string>
     <string name="btn_process">Обработать</string>
+    <string name="btn_reprocess">Обработать заново</string>
+    <string name="err_no_asr_model">Модель распознавания не загружена. Откройте Настройки → Данные → Модели и скачайте её.</string>
     <string name="btn_open">Открыть</string>
     <string name="btn_keep">Не удалять</string>
     <string name="stages_label">Этапы</string>
@@ -80,9 +82,9 @@
     <string name="sec_performance">Производительность</string>
     <string name="sec_xiaomi">Xiaomi / HyperOS</string>
 
-    <string name="tab_transcript">Транскрипт</string>
+    <string name="tab_transcript">Текст</string>
     <string name="tab_analysis">Разбор</string>
-    <string name="tab_summary">Итог</string>
+    <string name="tab_summary">Кратко</string>
     <string name="tab_audio">Аудио</string>
     <string name="no_data">Нет данных (этап не выполнен)</string>
     <string name="audio_removed">Аудио удалено автоочисткой</string>
