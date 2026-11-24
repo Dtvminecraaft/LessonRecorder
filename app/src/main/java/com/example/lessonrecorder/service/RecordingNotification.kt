@@ -15,6 +15,7 @@ object RecordingNotification {
     const val CH_PROC = "proc"
     const val ID_REC = 1
     const val ID_PROC = 2
+    const val ID_IMPORT = 3
 
     fun ensureChannels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
@@ -35,9 +36,10 @@ object RecordingNotification {
             .addAction(0, ctx.getString(R.string.stop_action), stop).build()
     }
 
-    fun processing(ctx: Context, text: String): Notification =
+    fun processing(ctx: Context, text: String, progress: Int = -1): Notification =
         NotificationCompat.Builder(ctx, CH_PROC)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(ctx.getString(R.string.app_name)).setContentText(text)
-            .setOngoing(true).setContentIntent(open(ctx)).build()
+            .setOngoing(true).setContentIntent(open(ctx))
+            .apply { if (progress >= 0) setProgress(100, progress, false) }.build()
 }

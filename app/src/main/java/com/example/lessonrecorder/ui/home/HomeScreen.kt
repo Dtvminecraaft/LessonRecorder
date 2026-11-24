@@ -1,6 +1,9 @@
 package com.example.lessonrecorder.ui.home
 
+import android.content.Intent
 import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -13,6 +16,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.lessonrecorder.R
 import com.example.lessonrecorder.data.model.Lesson
@@ -56,6 +60,11 @@ fun HomeScreen(
     val ctx = LocalContext.current
     var pendingUri by remember { mutableStateOf<Uri?>(null) }
     var pendingName by remember { mutableStateOf("") }
+    var ignoringBattery by remember { mutableStateOf(true) }
+    LifecycleResumeEffect(Unit) {
+        ignoringBattery = ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName)
+        onPauseOrDispose {}
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) { pendingUri = uri; pendingName = AudioDecoder.displayName(ctx, uri) }
     }
@@ -91,6 +100,31 @@ fun HomeScreen(
                             TextButton(onClick = { openBatterySettings(ctx) }) { Text(stringResource(R.string.open_battery)) }
                             TextButton(onClick = vm::dismissGuide) { Text(stringResource(R.string.hide)) }
                         }
+                    }
+                }
+            }
+            if (!ignoringBattery) item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.bg_title), style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.bg_text), style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = {
+                            runCatching {
+                                ctx.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${ctx.packageName}"))
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            }.onFailure { openBatterySettings(ctx) }
+                        }) { Text(stringResource(R.string.bg_allow)) }
+                    }
+                }
+            }
+            val iu = importUi
+            if (iu is ImportUi.Running) item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.import_decoding))
+                        LinearProgressIndicator(progress = { iu.progress }, modifier = Modifier.fillMaxWidth())
+                        Text("${(iu.progress * 100).toInt()}%", style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = vm::cancelImport) { Text(stringResource(R.string.cancel)) }
                     }
                 }
             }
@@ -130,17 +164,6 @@ fun HomeScreen(
             dismissButton = { TextButton(onClick = { pendingUri = null }) { Text(stringResource(R.string.cancel)) } })
     }
     when (val s = importUi) {
-        is ImportUi.Running -> AlertDialog(
-            onDismissRequest = {},
-            title = { Text(stringResource(R.string.import_progress_title)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.import_decoding))
-                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
-                    Text("${(s.progress * 100).toInt()}%")
-                }
-            },
-            confirmButton = { TextButton(onClick = vm::cancelImport) { Text(stringResource(R.string.cancel)) } })
         is ImportUi.Error -> AlertDialog(
             onDismissRequest = vm::dismissImportError,
             title = { Text(stringResource(R.string.import_error_title)) },

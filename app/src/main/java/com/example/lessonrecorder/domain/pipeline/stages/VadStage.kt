@@ -29,6 +29,7 @@ class VadStage @Inject constructor(private val factory: SpeechModelFactory) : Pi
     override suspend fun run(ctx: LessonContext, cfg: SettingsSnapshot): StageResult = withContext(Dispatchers.IO) {
         val file = ctx.audio() ?: return@withContext StageResult.Failed("нет аудио")
         val info = WavUtils.readInfo(file) ?: return@withContext StageResult.Failed("битый WAV")
+        ctx.dir.resolve("stt_raw.part").delete()   // новые сегменты — старая контрольная точка STT недействительна
         val frameSamples = info.sampleRate * FRAME_MS / 1000
         val thr = cfg[K.VAD_THRESHOLD]
         fun frames(ms: Int) = ceil(ms.toDouble() / FRAME_MS).toInt()
@@ -68,7 +69,11 @@ class VadStage @Inject constructor(private val factory: SpeechModelFactory) : Pi
         val merged = mutableListOf<IntArray>()          // pre-/post-roll соседних сегментов могут пересекаться
         for (s in segs.sortedBy { it[0] }) {
             val l = merged.lastOrNull()
-            if (l != null && s[0] <= l[1] + 1) l[1] = maxOf(l[1], s[1]) else merged += s
+            when {
+                l == null || s[0] > l[1] + 1 -> merged += s
+                maxOf(l[1], s[1]) - l[0] + 1 <= maxF -> l[1] = maxOf(l[1], s[1])   // склеиваем, пока не превышен maxSegmentMs
+                else -> { if (s[0] <= l[1]) s[0] = l[1] + 1; if (s[0] <= s[1]) merged += s }
+            }
         }
         ctx.segments.writeText(merged.joinToString("\n") { "${it[0] * FRAME_MS}\t${(it[1] + 1) * FRAME_MS}" })
         ctx.meta = ctx.meta.copy(stats = ctx.meta.stats.copy(segments = merged.size))

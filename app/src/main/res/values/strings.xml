@@ -40,6 +40,9 @@
     <string name="export_pick">Выбрать место…</string>
     <string name="export_done">Экспорт завершён</string>
     <string name="export_error">Ошибка экспорта: %1$s</string>
+    <string name="bg_title">Работа в фоне</string>
+    <string name="bg_text">Чтобы обработка и загрузка не прерывались при выключенном экране, разрешите приложению работать без ограничений батареи.</string>
+    <string name="bg_allow">Разрешить</string>
     <string name="btn_open">Открыть</string>
     <string name="btn_keep">Не удалять</string>
     <string name="stages_label">Этапы</string>
