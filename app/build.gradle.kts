@@ -13,11 +13,22 @@ android {
         applicationId = "com.example.lessonrecorder"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
+        versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1   // в CI = номер запуска
         versionName = "0.1.0-stub"
         ndk { abiFilters += "arm64-v8a" }
     }
+    // Один и тот же ключ для всех сборок: тогда новый APK ставится ПОВЕРХ старого, и уроки не пропадают.
+    signingConfigs {
+        create("shared") {
+            storeFile = file("lessonrecorder.p12")
+            storePassword = "lessonrecorder"
+            keyAlias = "lessonrecorder"
+            keyPassword = "lessonrecorder"
+            storeType = "pkcs12"
+        }
+    }
     buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("shared") }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

@@ -1,5 +1,8 @@
 package com.example.lessonrecorder.ui.home
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,6 +20,7 @@ import com.example.lessonrecorder.data.model.StageStatus
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.domain.pipeline.ProcessingState
 import com.example.lessonrecorder.ui.settings.openAutostartSettings
+import com.example.lessonrecorder.util.AudioDecoder
 import com.example.lessonrecorder.ui.settings.openBatterySettings
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -47,8 +51,14 @@ fun HomeScreen(
     val tiny by vm.tiny.collectAsStateWithLifecycle()
     val cfg by vm.cfg.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
+    val importUi by vm.importUi.collectAsStateWithLifecycle()
     var del by remember { mutableStateOf<Lesson?>(null) }
     val ctx = LocalContext.current
+    var pendingUri by remember { mutableStateOf<Uri?>(null) }
+    var pendingName by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) { pendingUri = uri; pendingName = AudioDecoder.displayName(ctx, uri) }
+    }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
@@ -84,6 +94,11 @@ fun HomeScreen(
                     }
                 }
             }
+            item {
+                OutlinedButton(onClick = { picker.launch(arrayOf("audio/*")) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("📥 " + stringResource(R.string.import_audio))
+                }
+            }
             if (lessons.any { l -> StageStatus.NAMES.any { l.stage(it) != StageStatus.DONE && l.stage(it) != StageStatus.SKIPPED } }) item {
                 OutlinedButton(onClick = vm::processAll, modifier = Modifier.fillMaxWidth()) { Text("▶ " + stringResource(R.string.process_all)) }
             }
@@ -101,6 +116,37 @@ fun HomeScreen(
             text = { Text(l.meta.subject) },
             confirmButton = { TextButton(onClick = { vm.delete(l); del = null }) { Text(stringResource(R.string.delete)) } },
             dismissButton = { TextButton(onClick = { del = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+    pendingUri?.let { u ->
+        AlertDialog(
+            onDismissRequest = { pendingUri = null },
+            title = { Text(stringResource(R.string.import_title)) },
+            text = { OutlinedTextField(pendingName, { pendingName = it }, singleLine = true, label = { Text(stringResource(R.string.import_subject)) }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.importAudio(u, pendingName.ifBlank { ctx.getString(R.string.default_subject) }); pendingUri = null
+                }) { Text(stringResource(R.string.import_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { pendingUri = null }) { Text(stringResource(R.string.cancel)) } })
+    }
+    when (val s = importUi) {
+        is ImportUi.Running -> AlertDialog(
+            onDismissRequest = {},
+            title = { Text(stringResource(R.string.import_progress_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.import_decoding))
+                    LinearProgressIndicator(progress = { s.progress }, modifier = Modifier.fillMaxWidth())
+                    Text("${(s.progress * 100).toInt()}%")
+                }
+            },
+            confirmButton = { TextButton(onClick = vm::cancelImport) { Text(stringResource(R.string.cancel)) } })
+        is ImportUi.Error -> AlertDialog(
+            onDismissRequest = vm::dismissImportError,
+            title = { Text(stringResource(R.string.import_error_title)) },
+            text = { Text(s.msg) },
+            confirmButton = { TextButton(onClick = vm::dismissImportError) { Text(stringResource(R.string.ok)) } })
+        else -> {}
     }
     if (tiny.isNotEmpty()) AlertDialog(
         onDismissRequest = {},

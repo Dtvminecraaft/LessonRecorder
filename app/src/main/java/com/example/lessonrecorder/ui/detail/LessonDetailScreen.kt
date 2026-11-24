@@ -1,5 +1,7 @@
 package com.example.lessonrecorder.ui.detail
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -24,11 +27,25 @@ private val TABS = listOf(R.string.tab_transcript, R.string.tab_analysis, R.stri
 fun LessonDetailScreen(onBack: () -> Unit, vm: LessonDetailViewModel = hiltViewModel()) {
     val lesson by vm.lesson.collectAsStateWithLifecycle()
     val texts by vm.texts.collectAsStateWithLifecycle()
+    val audioFiles by vm.audio.collectAsStateWithLifecycle()
+    val msg by vm.exportMsg.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    Scaffold(topBar = {
-        TopAppBar(title = { Text(lesson?.meta?.subject.orEmpty()) },
-            navigationIcon = { TextButton(onClick = onBack) { Text("←") } })
-    }) { pad ->
+    var showExport by rememberSaveable { mutableStateOf(false) }
+    var withAudio by rememberSaveable { mutableStateOf(true) }
+    val snackbar = remember { SnackbarHostState() }
+    val saver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) vm.export(uri, withAudio)
+    }
+    LaunchedEffect(msg) { msg?.let { snackbar.showSnackbar(it); vm.clearExportMsg() } }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(title = { Text(lesson?.meta?.subject.orEmpty()) },
+                navigationIcon = { TextButton(onClick = onBack) { Text("←") } },
+                actions = { TextButton(onClick = { showExport = true }) { Text("📤 " + stringResource(R.string.export_btn)) } })
+        }
+    ) { pad ->
         Column(Modifier.padding(pad)) {
             TabRow(selectedTabIndex = tab) {
                 TABS.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t)) }) }
@@ -45,6 +62,21 @@ fun LessonDetailScreen(onBack: () -> Unit, vm: LessonDetailViewModel = hiltViewM
             }
         }
     }
+
+    if (showExport) AlertDialog(
+        onDismissRequest = { showExport = false },
+        title = { Text(stringResource(R.string.export_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.export_hint))
+                if (audioFiles.isNotEmpty()) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.export_audio_size, audioFiles.sumOf { FileUtils.sizeMb(it).toDouble() }), Modifier.weight(1f))
+                    Switch(withAudio, { withAudio = it })
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { showExport = false; saver.launch(vm.suggestedName()) }) { Text(stringResource(R.string.export_pick)) } },
+        dismissButton = { TextButton(onClick = { showExport = false }) { Text(stringResource(R.string.cancel)) } })
 }
 
 @Composable private fun Empty() = Text(stringResource(R.string.no_data), Modifier.padding(16.dp))
