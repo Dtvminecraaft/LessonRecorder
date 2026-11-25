@@ -93,13 +93,6 @@ class LlmClient @Inject constructor() {
             } catch (_: InterruptedException) {}
         }
         try {
-                while (proc.isAlive) {
-                    Thread.sleep(SLICE_MS); signal("STOP")
-                    Thread.sleep(SLICE_MS * (100 - duty) / duty); signal("CONT")
-                }
-            } catch (_: InterruptedException) {}
-        } else null
-        try {
             val deadline = SystemClock.elapsedRealtime() + START_TIMEOUT_MS
             while (true) {
                 currentCoroutineContext().ensureActive()
