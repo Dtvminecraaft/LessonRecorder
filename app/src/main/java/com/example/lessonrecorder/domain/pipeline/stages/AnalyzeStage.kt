@@ -19,7 +19,7 @@ class AnalyzeStage @Inject constructor() : PipelineStage {
         if (cfg[K.DETECT_TERMS]) {
             // группируем формы одного слова по основе (функция/функции/функцию), показываем самую частую форму
             val words = Regex("[\\p{L}-]{$TERM_MIN_LEN,}").findAll(ctx.transcript.readText().lowercase())
-                .map { it.value }.filter { it !in RU_STOP }.toList()
+                .map { it.value }.filter { it !in RU_STOP && it.take(STEM) !in RU_STOP_STEMS }.toList()
             val terms = words.groupBy { it.take(STEM) }
                 .map { (_, g) -> g.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key to g.size }
                 .filter { it.second >= TERM_MIN_COUNT }.sortedByDescending { it.second }.take(TERMS_TOP)

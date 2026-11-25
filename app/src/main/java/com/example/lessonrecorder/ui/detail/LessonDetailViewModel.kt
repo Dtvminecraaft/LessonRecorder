@@ -6,10 +6,13 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkManager
 import com.example.lessonrecorder.R
 import com.example.lessonrecorder.data.db.LessonDao
 import com.example.lessonrecorder.data.model.Lesson
+import com.example.lessonrecorder.data.model.StageStatus
 import com.example.lessonrecorder.util.FileUtils
+import com.example.lessonrecorder.worker.ProcessingWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.*
@@ -26,7 +29,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class LessonDetailViewModel @Inject constructor(
-    handle: SavedStateHandle, @ApplicationContext private val ctx: Context, dao: LessonDao
+    handle: SavedStateHandle, @ApplicationContext private val ctx: Context, private val dao: LessonDao, private val wm: WorkManager
 ) : ViewModel() {
     data class Texts(val transcript: List<String> = emptyList(), val analysis: String = "", val summary: String = "")
 
@@ -72,6 +75,16 @@ class LessonDetailViewModel @Inject constructor(
         val l = lesson.value ?: return "lesson.zip"
         return FileUtils.sanitize(l.meta.subject) + "_" +
             SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.getDefault()).format(Date(l.meta.createdAt)) + ".zip"
+    }
+
+    /** Пересчитать только «Кратко»: остальные этапы остаются готовыми и пропускаются. */
+    fun resummarize() {
+        viewModelScope.launch {
+            val l = lesson.value ?: return@launch
+            val stages = l.meta.stages + ("summarize" to StageStatus.PENDING.wire)
+            FileUtils.persist(dao, l.copy(meta = l.meta.copy(stages = stages, error = "", warning = "")))
+            ProcessingWorker.enqueue(wm, l.id)
+        }
     }
 
     fun clearExportMsg() { exportMsg.value = null }

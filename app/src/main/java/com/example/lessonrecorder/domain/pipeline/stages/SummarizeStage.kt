@@ -18,7 +18,7 @@ class ExtractiveSummarizer @Inject constructor() : Summarizer {
     override fun summarize(text: String, cfg: SettingsSnapshot, tldrTitle: String, pointsTitle: String): String {
         val sentences = text.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.length >= MIN_LEN }
         if (sentences.isEmpty()) return ""
-        val stems = sentences.map { s -> WORD.findAll(s.lowercase()).map { it.value }.filter { it !in RU_STOP }.map { it.take(STEM) }.toList() }
+        val stems = sentences.map { s -> WORD.findAll(s.lowercase()).map { it.value }.filter { it !in RU_STOP }.map { it.take(STEM) }.filter { it !in RU_STOP_STEMS }.toList() }
         val freq = HashMap<String, Int>()
         stems.forEach { l -> l.forEach { freq.merge(it, 1, Int::plus) } }
         val top = (freq.values.maxOrNull() ?: 1).toDouble()
@@ -52,7 +52,7 @@ class SummarizeStage @Inject constructor(private val extractive: Summarizer, pri
         val text = ctx.transcript.readLines().joinToString("\n") { it.replace(Regex("^\\[\\d+:\\d{2}]\\s*"), "") }
         val t1 = ctx.app.getString(R.string.sum_tldr); val t2 = ctx.app.getString(R.string.sum_points)
         val out = if (engine == "llm_local") {
-            try { llm.summarize(ctx, text, cfg, t1, t2) }
+            try { llm.summarize(ctx, text, cfg, t1, t2, ctx.app.getString(R.string.sum_topic)) }
             catch (e: CancellationException) { throw e }
             catch (e: Throwable) {   // LLM недоступна — не ломаем обработку: простая выжимка + пометка причины
                 ctx.addWarning(ctx.app.getString(R.string.sum_llm_fallback, e.message ?: e.javaClass.simpleName))

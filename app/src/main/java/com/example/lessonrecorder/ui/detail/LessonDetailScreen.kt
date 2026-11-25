@@ -57,7 +57,10 @@ fun LessonDetailScreen(onBack: () -> Unit, vm: LessonDetailViewModel = hiltViewM
                     }
                 }
                 1 -> TextBlock(texts.analysis)
-                2 -> TextBlock(texts.summary)
+                2 -> Column {
+                    TextButton(onClick = vm::resummarize) { Text("🔄 " + stringResource(R.string.resummarize)) }
+                    TextBlock(texts.summary)
+                }
                 else -> AudioTab(vm)
             }
         }

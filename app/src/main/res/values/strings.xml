@@ -162,6 +162,8 @@
 
     <string name="an_terms">Термины</string>
     <string name="an_gaps">Паузы (возможные пропуски)</string>
+    <string name="sum_topic">Тема урока</string>
+    <string name="resummarize">Пересчитать итог</string>
     <string name="sum_tldr">Кратко</string>
     <string name="sum_points">Ключевые пункты</string>
 
