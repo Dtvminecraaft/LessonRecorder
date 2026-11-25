@@ -66,7 +66,7 @@ class HomeViewModel @Inject constructor(
     fun process(l: Lesson) {
         viewModelScope.launch {
             if (StageStatus.NAMES.all { l.stage(it) == StageStatus.DONE || l.stage(it) == StageStatus.SKIPPED })
-                FileUtils.persist(dao, l.copy(meta = l.meta.copy(stages = StageStatus.initial(), error = "")))
+                FileUtils.persist(dao, l.copy(meta = l.meta.copy(stages = StageStatus.initial(), error = "", warning = "")))
             ProcessingWorker.enqueue(wm, l.id)
         }
     }

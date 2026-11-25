@@ -20,6 +20,10 @@ object ModelCatalog {
     val GIGAAM_RU = ModelSpec("gigaam_v3_rnnt_punct_ru", "ru", R.string.model_gigaam_ru,
         REL + "sherpa-onnx-nemo-transducer-punct-giga-am-v3-russian-2025-12-16.tar.bz2", "gigaam_ru", true)
 
-    val ALL = listOf(SILERO, GIGAAM_RU)
+    val GEMMA4 = ModelSpec("gemma4_e2b_q3", "*", R.string.model_gemma4,
+        "https://huggingface.co/unsloth/gemma-4-E2B-it-GGUF/resolve/main/gemma-4-E2B-it-Q3_K_M.gguf?download=true",
+        "gemma-4-E2B-it-Q3_K_M.gguf", false)
+
+    val ALL = listOf(SILERO, GIGAAM_RU, GEMMA4)
     fun forLanguage(lang: String) = ALL.filter { it.language == lang || it.language == "*" }
 }

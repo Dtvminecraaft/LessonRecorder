@@ -110,11 +110,11 @@ class LessonDetailViewModel @Inject constructor(
         return buildString {
             append(l.meta.subject).append('\n')
             append(date).append(" · ").append(l.meta.durationSec / 60).append(" мин\n\n")
-            listOf(R.string.tab_summary to "summary.txt", R.string.tab_analysis to "analysis.txt", R.string.tab_transcript to "transcript.txt")
-                .forEach { (title, file) ->
-                    val s = rd(file)
-                    if (s.isNotEmpty()) append("=== ").append(ctx.getString(title)).append(" ===\n").append(s).append("\n\n")
-                }
+            // summary.txt и analysis.txt уже содержат свои заголовки
+            rd("summary.txt").takeIf { it.isNotEmpty() }?.let { append(it).append("\n\n") }
+            rd("analysis.txt").takeIf { it.isNotEmpty() }?.let { append(it).append("\n\n") }
+            rd("transcript.txt").takeIf { it.isNotEmpty() }
+                ?.let { append("=== ").append(ctx.getString(R.string.tab_transcript)).append(" ===\n").append(it).append("\n") }
         }
     }
 

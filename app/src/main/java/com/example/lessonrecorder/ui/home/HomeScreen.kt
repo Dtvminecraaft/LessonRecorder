@@ -23,6 +23,7 @@ import com.example.lessonrecorder.data.model.Lesson
 import com.example.lessonrecorder.data.model.StageStatus
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.domain.pipeline.ProcessingState
+import com.example.lessonrecorder.ui.common.PerfModeSelector
 import com.example.lessonrecorder.ui.settings.openAutostartSettings
 import com.example.lessonrecorder.util.AudioDecoder
 import com.example.lessonrecorder.ui.settings.openBatterySettings
@@ -103,6 +104,7 @@ fun HomeScreen(
                     }
                 }
             }
+            item { PerfModeSelector() }
             if (!ignoringBattery) item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -200,6 +202,7 @@ private fun StatusBlock(l: Lesson, p: ProcessingState.P?) {
             Text(stringResource(R.string.status_done))
         else -> Text(stringResource(R.string.status_waiting))
     }
+    if (l.meta.warning.isNotBlank()) Text("⚠ " + l.meta.warning, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
 }
 
 @Composable

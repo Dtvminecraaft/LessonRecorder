@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import com.example.lessonrecorder.R
 import com.example.lessonrecorder.data.model.StageStatus
+import com.example.lessonrecorder.ui.common.PerfModeSelector
 import com.example.lessonrecorder.ui.home.STAGE_FULL
 import com.example.lessonrecorder.ui.home.stageIcon
 
@@ -29,6 +30,7 @@ fun ProcessingScreen(onBack: () -> Unit, vm: ProcessingViewModel = hiltViewModel
             navigationIcon = { TextButton(onClick = onBack) { Text("←") } })
     }) { pad ->
         LazyColumn(Modifier.padding(pad), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            item { PerfModeSelector() }
             if (items.isEmpty()) item { Text(stringResource(R.string.nothing_processing)) }
             items(items, key = { it.lesson.id }) { (l, w) ->
                 val p = prog[l.id]

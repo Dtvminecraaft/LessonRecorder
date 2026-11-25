@@ -52,6 +52,7 @@ fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, vm: SettingsViewMode
     var edit by remember { mutableStateOf<Def<*>?>(null) }
     var confirm by remember { mutableStateOf<String?>(null) }   // "reset" | "delete"
     val models by vm.models.collectAsStateWithLifecycle()
+    val copying by vm.copying.collectAsStateWithLifecycle()
     val dl by vm.dl.collectAsStateWithLifecycle()
     val lang = p.read(SettingsKeys.STT_LANG)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { vm.importModels(it) }
@@ -115,6 +116,8 @@ fun SettingsScreen(onBack: () -> Unit, onAbout: () -> Unit, vm: SettingsViewMode
                     OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.import_models)) }
                     Text(if (models.isEmpty()) stringResource(R.string.models_none) else stringResource(R.string.models_list, models.joinToString(", ")),
                         style = MaterialTheme.typography.bodySmall)
+                    if (copying) Text(stringResource(R.string.models_copying), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.models_llm_hint), style = MaterialTheme.typography.bodySmall)
                     OutlinedButton(onClick = { confirm = "reset" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.reset_all)) }
                     OutlinedButton(onClick = { confirm = "delete" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.delete_all)) }
                 }

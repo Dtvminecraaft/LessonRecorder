@@ -4,6 +4,7 @@ import com.example.lessonrecorder.R
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.data.prefs.SettingsSnapshot
 import com.example.lessonrecorder.domain.pipeline.*
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -17,7 +18,7 @@ class ExtractiveSummarizer @Inject constructor() : Summarizer {
     override fun summarize(text: String, cfg: SettingsSnapshot, tldrTitle: String, pointsTitle: String): String {
         val sentences = text.split(Regex("(?<=[.!?…])\\s+|\\n+")).map { it.trim() }.filter { it.length >= MIN_LEN }
         if (sentences.isEmpty()) return ""
-        val stems = sentences.map { s -> WORD.findAll(s.lowercase()).map { it.value }.filter { it !in STOP }.map { it.take(STEM) }.toList() }
+        val stems = sentences.map { s -> WORD.findAll(s.lowercase()).map { it.value }.filter { it !in RU_STOP }.map { it.take(STEM) }.toList() }
         val freq = HashMap<String, Int>()
         stems.forEach { l -> l.forEach { freq.merge(it, 1, Int::plus) } }
         val top = (freq.values.maxOrNull() ?: 1).toDouble()
@@ -36,22 +37,29 @@ class ExtractiveSummarizer @Inject constructor() : Summarizer {
     }
 
     private companion object {
-        const val MIN_LEN = 15; const val STEM = 5; const val SHARE = 0.25; const val MIN_SHORT = 3; const val MAX_SHORT = 12
+        const val MIN_LEN = 30; const val STEM = 5; const val SHARE = 0.25; const val MIN_SHORT = 3; const val MAX_SHORT = 12
         val WORD = Regex("\\p{L}{4,}")
-        val STOP = setOf("этот", "этого", "этом", "этой", "эти", "который", "которые", "которая", "которое", "которых", "когда", "потому",
-            "чтобы", "также", "очень", "можно", "нужно", "есть", "было", "будет", "если", "тоже", "только", "здесь", "тогда", "вообще",
-            "просто", "значит", "короче", "типа", "если", "того", "тому", "кроме", "через", "после", "перед", "между", "всего", "тоже")
     }
 }
 
-class SummarizeStage @Inject constructor(private val s: Summarizer) : PipelineStage {
+class SummarizeStage @Inject constructor(private val extractive: Summarizer, private val llm: LlmSummarizer) : PipelineStage {
     override val name = "summarize"
 
     override suspend fun run(ctx: LessonContext, cfg: SettingsSnapshot): StageResult = withContext(Dispatchers.IO) {
-        if (cfg[K.SUMMARY_ENGINE] == "none") return@withContext StageResult.Skipped("off")
+        val engine = cfg[K.SUMMARY_ENGINE]
+        if (engine == "none") return@withContext StageResult.Skipped("off")
         if (!ctx.transcript.exists()) return@withContext StageResult.Failed("нет transcript.txt")
         val text = ctx.transcript.readLines().joinToString("\n") { it.replace(Regex("^\\[\\d+:\\d{2}]\\s*"), "") }
-        ctx.summary.writeText(s.summarize(text, cfg, ctx.app.getString(R.string.sum_tldr), ctx.app.getString(R.string.sum_points)))
+        val t1 = ctx.app.getString(R.string.sum_tldr); val t2 = ctx.app.getString(R.string.sum_points)
+        val out = if (engine == "llm_local") {
+            try { llm.summarize(ctx, text, cfg, t1, t2) }
+            catch (e: CancellationException) { throw e }
+            catch (e: Throwable) {   // LLM недоступна — не ломаем обработку: простая выжимка + пометка причины
+                ctx.addWarning(ctx.app.getString(R.string.sum_llm_fallback, e.message ?: e.javaClass.simpleName))
+                extractive.summarize(text, cfg, t1, t2)
+            }
+        } else extractive.summarize(text, cfg, t1, t2)
+        ctx.summary.writeText(out)
         StageResult.Done
     }
 }

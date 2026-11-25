@@ -57,7 +57,7 @@ class ProcessingWorker @AssistedInject constructor(
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lessonrecorder:proc").apply { acquire(WAKE_MAX_MS) }
         try {
             val ctx = LessonContext(applicationContext, id, dir,
-                meta.copy(processingStartedAt = System.currentTimeMillis(), error = ""), FileUtils.models(applicationContext))
+                meta.copy(processingStartedAt = System.currentTimeMillis(), error = "", warning = ""), FileUtils.models(applicationContext))
             save(ctx)
             for (st in stages.all) {
                 if (StageStatus.of(ctx.meta.stages[st.name]) == StageStatus.DONE) continue   // идемпотентность
@@ -76,6 +76,7 @@ class ProcessingWorker @AssistedInject constructor(
                                 applicationContext.getString(STAGE_FULL.getValue(sname)), pc), pc))
                     }
                 }
+                ctx.cool = { thermal.awaitOk(cfg) }
                 ProcessingState.update(id, sname, 0f, ctx.meta.stages)
                 val pct = ((ProcessingState.map.value[id]?.overall ?: 0f) * 100).toInt()
                 runCatching { setForeground(fg(applicationContext.getString(R.string.proc_notif_stage,

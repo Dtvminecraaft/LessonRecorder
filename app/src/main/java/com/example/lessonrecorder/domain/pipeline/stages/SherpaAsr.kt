@@ -5,6 +5,7 @@ import com.example.lessonrecorder.data.models.ModelCatalog
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.data.prefs.SettingsSnapshot
 import com.example.lessonrecorder.domain.pipeline.LessonContext
+import com.example.lessonrecorder.util.Perf
 import com.k2fsa.sherpa.onnx.FeatureConfig
 import com.k2fsa.sherpa.onnx.OfflineModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
@@ -55,6 +56,6 @@ class SherpaAsrFactory @Inject constructor() : AsrFactory {
     override fun create(ctx: LessonContext, cfg: SettingsSnapshot): AsrEngine {
         val dir = File(ctx.models, ModelCatalog.GIGAAM_RU.target)
         check(dir.isDirectory && File(dir, "tokens.txt").exists()) { ctx.app.getString(R.string.err_no_asr_model) }
-        return SherpaAsr(dir, cfg[K.NUM_THREADS])
+        return SherpaAsr(dir, Perf.threads(cfg))
     }
 }

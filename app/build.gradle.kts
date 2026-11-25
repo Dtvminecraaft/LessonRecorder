@@ -41,7 +41,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
     composeOptions { kotlinCompilerExtensionVersion = "1.5.14" }
-    packaging { jniLibs { pickFirsts += "**/libonnxruntime.so" }; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**") } }
+    packaging { jniLibs { useLegacyPackaging = true; pickFirsts += "**/libonnxruntime.so" }; resources { excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/**") } }
 }
 
 dependencies {
@@ -73,6 +73,5 @@ dependencies {
     // TODO (этап B): реальные ML-зависимости
     implementation(files("libs/sherpa-onnx.aar"))                              // GigaAM (этап B, готово)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.18.0")  // Silero VAD (этап B, готово); позже ruT5
-    // implementation("com.google.mediapipe:tasks-text:0.10.14")           // summaryEngine=mediapipe_text
     // implementation("<sentencepiece-android>")                           // токенизатор ruT5 (TODO: уточнить артефакт)
 }

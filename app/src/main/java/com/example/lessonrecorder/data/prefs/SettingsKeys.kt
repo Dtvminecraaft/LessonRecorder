@@ -43,9 +43,11 @@ object SettingsKeys {
     val STT_STREAMING = Def.B("useStreamingForLowConfidence", STT, true)
     val STT_LOW_CONF = Def.F("lowConfidenceThreshold", STT, 0.6f, 0f, 1f)
     val BEAM_SIZE = Def.I("beamSize", STT, 4, 1..8)
+    val STT_MIN_LEVEL = Def.I("sttMinLevelPct", STT, 40, 0..100)
     // Постобработка
     val POST_ENABLED = Def.B("postEnabled", POSTPROCESS, true)
     val POST_MODEL = Def.S("postModel", POSTPROCESS, "bond005/ruT5-ASR-large")
+    val POST_ENGINE = Def.S("postEngine", POSTPROCESS, "llm_filter", listOf("llm_filter", "llm", "basic"))
     val RESTORE_PUNCT = Def.B("restorePunctuation", POSTPROCESS, true)
     val RESTORE_CAPS = Def.B("restoreCapitalization", POSTPROCESS, true)
     val MERGE_SHORT_MS = Def.I("mergeShortSegmentsMs", POSTPROCESS, 1500, 0..10000)
@@ -55,7 +57,7 @@ object SettingsKeys {
     val DETECT_GAPS = Def.B("analysisDetectGaps", ANALYSIS, true)
     val SUMMARY_MODE = Def.S("summaryMode", ANALYSIS, "both", listOf("tldr", "keypoints", "both"))
     val SUMMARY_POINTS = Def.I("summaryMaxPoints", ANALYSIS, 5, 1..15)
-    val SUMMARY_ENGINE = Def.S("summaryEngine", ANALYSIS, "mediapipe_text", listOf("mediapipe_text", "gemma_nano", "none"))
+    val SUMMARY_ENGINE = Def.S("summaryEngine", ANALYSIS, "llm_local", listOf("llm_local", "extractive", "none"))
     // Хранение
     val RAW_HOURS = Def.I("rawRetentionHours", STORAGE, 48, 1..720)
     val DENOISED_HOURS = Def.I("denoisedRetentionHours", STORAGE, 48, 1..720)
@@ -67,9 +69,12 @@ object SettingsKeys {
     // Производительность
     val CONCURRENCY = Def.I("processingConcurrency", PERFORMANCE, 1, options = listOf(1, 2))
     val THERMAL_PAUSE = Def.B("thermalThrottlePause", PERFORMANCE, true)
+    val THERMAL_LEVEL = Def.I("thermalPauseLevel", PERFORMANCE, 2, 1..3)
     val PAUSE_BATT = Def.I("pauseOnBatteryLowPct", PERFORMANCE, 10, 0..50)
     val USE_NNAPI = Def.B("useNNAPI", PERFORMANCE, true)
     val NUM_THREADS = Def.I("numThreads", PERFORMANCE, 4, 1..8)
+    val PERF_PROFILE = Def.S("perfProfile", PERFORMANCE, "background", listOf("background", "balanced", "fast"))
+    val BG_DUTY = Def.I("bgDutyPct", PERFORMANCE, 50, 10..100)
     // Xiaomi
     val GUIDE_AUTOSTART = Def.B("guideAutoStart", XIAOMI, true)
     val GUIDE_BATTERY = Def.B("guideBatteryUnrestricted", XIAOMI, true)
@@ -79,11 +84,11 @@ object SettingsKeys {
         SAMPLE_RATE, CHANNELS, BIT_DEPTH, AUTO_STOP, SILENCE_MS, SPLIT_MB, BATTERY_WARN, MIN_FREE_MB, SCREEN_OFF, FILENAME_PATTERN, AUTO_SUBJECT,
         VAD_THRESHOLD, MIN_SILENCE_MS, MIN_SPEECH_MS, PRE_ROLL_MS, POST_ROLL_MS, MAX_SEGMENT_MS,
         DENOISE_ENABLED, DENOISE_MODEL, DENOISE_FORMAT, OPUS_KBPS,
-        STT_MODEL, STT_LANG, STT_PROMPT, STT_STREAMING, STT_LOW_CONF, BEAM_SIZE,
-        POST_ENABLED, POST_MODEL, RESTORE_PUNCT, RESTORE_CAPS, MERGE_SHORT_MS,
+        STT_MODEL, STT_LANG, STT_PROMPT, STT_STREAMING, STT_LOW_CONF, BEAM_SIZE, STT_MIN_LEVEL,
+        POST_ENABLED, POST_MODEL, POST_ENGINE, RESTORE_PUNCT, RESTORE_CAPS, MERGE_SHORT_MS,
         ANALYSIS_ENABLED, DETECT_TERMS, DETECT_GAPS, SUMMARY_MODE, SUMMARY_POINTS, SUMMARY_ENGINE,
         RAW_HOURS, DENOISED_HOURS, TEXT_DAYS, AUTO_CLEANUP, CLEANUP_SCHEDULE, KEEP_BLOCKS, LOW_SPACE_MB,
-        CONCURRENCY, THERMAL_PAUSE, PAUSE_BATT, USE_NNAPI, NUM_THREADS,
+        CONCURRENCY, THERMAL_PAUSE, THERMAL_LEVEL, PAUSE_BATT, USE_NNAPI, NUM_THREADS, PERF_PROFILE, BG_DUTY,
         GUIDE_AUTOSTART, GUIDE_BATTERY, GUIDE_LOCK
     )
 }

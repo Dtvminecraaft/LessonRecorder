@@ -13,7 +13,8 @@ data class Meta(
     @SerialName("processing_started_at") val processingStartedAt: Long = 0L,
     val stages: Map<String, String> = StageStatus.initial(),
     val stats: Stats = Stats(),
-    val error: String = ""
+    val error: String = "",
+    val warning: String = ""
 )
 
 @Serializable

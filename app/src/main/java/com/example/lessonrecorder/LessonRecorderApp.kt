@@ -11,6 +11,7 @@ import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.data.prefs.SettingsRepository
 import com.example.lessonrecorder.service.RecordingNotification
 import com.example.lessonrecorder.util.FileUtils
+import com.example.lessonrecorder.util.Perf
 import com.example.lessonrecorder.util.RecoveryManager
 import com.example.lessonrecorder.worker.CleanupWorker
 import dagger.hilt.android.HiltAndroidApp
@@ -34,6 +35,7 @@ class LessonRecorderApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         RecordingNotification.ensureChannels(this)
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { repo.snapshot.collect { Perf.update(it) } }   // переключатель скорости — вживую
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             val root = FileUtils.root(this@LessonRecorderApp)
             FileUtils.resetStuck(root, System.currentTimeMillis())

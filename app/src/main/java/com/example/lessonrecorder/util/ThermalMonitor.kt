@@ -10,11 +10,11 @@ import javax.inject.Singleton
 
 @Singleton
 class ThermalMonitor @Inject constructor(private val pm: PowerManager, private val bm: BatteryManager) {
-    fun isHot() = pm.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+    fun isHot(level: Int = PowerManager.THERMAL_STATUS_MODERATE) = pm.currentThermalStatus >= level
 
     /** Пауза 60 с, пока устройство горячее (thermalThrottlePause) или батарея ниже порога без зарядки. */
     suspend fun awaitOk(cfg: SettingsSnapshot) {
-        while ((cfg[K.THERMAL_PAUSE] && isHot()) ||
+        while ((cfg[K.THERMAL_PAUSE] && isHot(cfg[K.THERMAL_LEVEL])) ||
             (!bm.isCharging && bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) <= cfg[K.PAUSE_BATT])) delay(PAUSE_MS)
     }
 

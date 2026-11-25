@@ -17,11 +17,14 @@ class AnalyzeStage @Inject constructor() : PipelineStage {
         if (!ctx.transcript.exists()) return@withContext StageResult.Failed("нет transcript.txt")
         val sb = StringBuilder()
         if (cfg[K.DETECT_TERMS]) {
-            val terms = Regex("[\\p{L}-]{$TERM_MIN_LEN,}").findAll(ctx.transcript.readText().lowercase())
-                .groupingBy { it.value }.eachCount().filter { it.value >= 2 }
-                .entries.sortedByDescending { it.value }.take(TERMS_TOP)
+            // группируем формы одного слова по основе (функция/функции/функцию), показываем самую частую форму
+            val words = Regex("[\\p{L}-]{$TERM_MIN_LEN,}").findAll(ctx.transcript.readText().lowercase())
+                .map { it.value }.filter { it !in RU_STOP }.toList()
+            val terms = words.groupBy { it.take(STEM) }
+                .map { (_, g) -> g.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key to g.size }
+                .filter { it.second >= TERM_MIN_COUNT }.sortedByDescending { it.second }.take(TERMS_TOP)
             sb.append(ctx.app.getString(R.string.an_terms)).append(":\n")
-            sb.append(if (terms.isEmpty()) "—\n" else terms.joinToString("") { "- ${it.key} ×${it.value}\n" }).append('\n')
+            sb.append(if (terms.isEmpty()) "—\n" else terms.joinToString("") { "- ${it.first} ×${it.second}\n" }).append('\n')
         }
         if (cfg[K.DETECT_GAPS] && ctx.segments.exists()) {
             val seg = ctx.segments.readLines().filter { it.isNotBlank() }.map { l -> l.split('\t').map { it.toLong() } }
@@ -34,5 +37,5 @@ class AnalyzeStage @Inject constructor() : PipelineStage {
         StageResult.Done
     }
 
-    private companion object { const val TERM_MIN_LEN = 7; const val TERMS_TOP = 10; const val GAP_MS = 60_000L }
+    private companion object { const val TERM_MIN_LEN = 6; const val STEM = 5; const val TERM_MIN_COUNT = 3; const val TERMS_TOP = 10; const val GAP_MS = 60_000L }
 }

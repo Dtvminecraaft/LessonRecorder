@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtSession
 import com.example.lessonrecorder.data.prefs.SettingsKeys as K
 import com.example.lessonrecorder.data.prefs.SettingsSnapshot
 import com.example.lessonrecorder.domain.pipeline.LessonContext
+import com.example.lessonrecorder.util.Perf
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
@@ -66,7 +67,7 @@ interface SpeechModelFactory { fun create(ctx: LessonContext, cfg: SettingsSnaps
 class SileroVadFactory @Inject constructor() : SpeechModelFactory {
     override fun create(ctx: LessonContext, cfg: SettingsSnapshot): SpeechProbModel {
         val f = File(ctx.models, MODEL)
-        return if (f.exists()) runCatching { SileroVad(f, cfg[K.NUM_THREADS]) }.getOrElse { EnergyVad() } else EnergyVad()
+        return if (f.exists()) runCatching { SileroVad(f, Perf.threads(cfg)) }.getOrElse { EnergyVad() } else EnergyVad()
     }
     private companion object { const val MODEL = "silero_vad.onnx" }
 }

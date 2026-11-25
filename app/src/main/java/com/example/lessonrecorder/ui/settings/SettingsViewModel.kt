@@ -38,6 +38,7 @@ class SettingsViewModel @Inject constructor(
 
     private fun listModels() = FileUtils.models(ctx).listFiles()?.map { it.name }?.sorted().orEmpty()
     val models = MutableStateFlow(listModels())
+    val copying = MutableStateFlow(false)
     val dl = downloader.state
     init { viewModelScope.launch { dl.collect { models.value = listModels() } } }
     fun download(m: ModelSpec) = downloader.start(m)
@@ -46,8 +47,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Копирует выбранные файлы моделей в filesDir/models/. */
     fun importModels(uris: List<Uri>) = viewModelScope.launch(Dispatchers.IO) {
+        copying.value = true
         val dir = FileUtils.models(ctx)
-        uris.forEach { u ->
+        try { uris.forEach { u ->
             val name = ctx.contentResolver.query(u, null, null, null, null)?.use { c ->
                 val i = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                 if (c.moveToFirst() && i >= 0) c.getString(i) else null
@@ -55,7 +57,7 @@ class SettingsViewModel @Inject constructor(
             ctx.contentResolver.openInputStream(u)?.use { inp ->
                 File(dir, File(name).name).outputStream().use { out -> inp.copyTo(out) }
             }
-        }
+        } } finally { copying.value = false }
         models.value = listModels()
     }
 
